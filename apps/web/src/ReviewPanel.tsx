@@ -23,11 +23,20 @@ export function ReviewPanel({ state }: { state: GameState }) {
             <span className="class-tag" style={{ background: CLASS_COLOR[move.classification] }}>
               {CLASS_LABEL[move.classification]}
             </span>
-            {flagged && move.bestMove && <div className="strip-best">Best was {move.bestMove}</div>}
           </>
         ) : (
-          <div className="strip-move">Starting position</div>
+          <div className="strip-move">Start</div>
         )}
+        {/* Always rendered, one line, so the strip (and the nav below it) never changes height. */}
+        <div className="strip-sub">
+          {!move
+            ? "Starting position"
+            : move.classification === "best"
+              ? "The engine's top choice"
+              : flagged
+                ? `Best was ${move.bestMove}`
+                : `Engine preferred ${move.bestMove}`}
+        </div>
       </div>
 
       <div className="nav-row">

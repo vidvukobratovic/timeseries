@@ -119,12 +119,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Review strip */
 .strip {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 6px 10px;
+  height: 88px; overflow: hidden;
   padding: 12px 14px; border-left: 5px solid var(--border); border-radius: 6px; background: var(--panel-2);
 }
 .strip-move { font-size: 26px; font-weight: 700; font-family: ui-monospace, monospace; }
 .class-tag { padding: 3px 9px; border-radius: 4px; font-size: 13px; font-weight: 700; color: #151515; }
-.strip-best { flex-basis: 100%; color: var(--muted); font-size: 14px; }
+.strip-sub {
+  flex-basis: 100%; color: var(--muted); font-size: 14px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 
 .nav-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .nav-row button {
