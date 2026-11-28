@@ -32,7 +32,7 @@ The one change from a plain frontend/backend/voice split: the chess.com fetch mo
 
 The backend is the hub: VoiceOS calls its REST endpoints, the web app listens to its websocket, and neither talks to the other directly.
 
-&#91;embedded content: system architecture · 3 tracks, 1 contract\]
+![System architecture: 3 tracks, 1 contract](architecture-diagram.webp)
 
 The game-source package is built by Track B but runs inside the backend process. Dashed lines show that every track imports the shared contract.
 
