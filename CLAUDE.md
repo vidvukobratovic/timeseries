@@ -54,18 +54,49 @@ Docs: https://docs.voiceos.com/integrations/index.md (full index: https://docs.v
 
 - Runtime `local-mcp`: VoiceOS runs `integration/server.ts` over stdio. Install via
   Settings → Agent Mode → Integrations → Install from folder; click Reload after edits.
-- Scaffold (if the SDK is available): `bunx @voiceos/integration-sdk init "Chess Coach" --template fetch-and-show-list`.
-  If the SDK isn't on npm yet, use plain `@modelcontextprotocol/sdk` + zod and write the card key by hand.
-- Tool result = MCP text content whose body is JSON: the data the model narrates + `_voiceos_glance: { blocks: [...] }`
-  (1–3 blocks: header, stats, keyValue, list...). Never put a fact only in the card.
+- No SDK: `@voiceos/integration-sdk` is not on public npm (404 as of 2026-11-28; the docs say it is in
+  developer preview and ships inside the VoiceOS repo). Write `integration/server.ts` as a plain MCP stdio server
+  with `@modelcontextprotocol/sdk` + zod (`McpServer`, `registerTool`, `StdioServerTransport`), and copy the
+  manifest by hand from the minimal example in https://docs.voiceos.com/integrations/reference/manifest.md.
+  There is no `validate` command, so check the manifest carefully.
+- Tool result = `{ content: [{ type: "text", text: JSON.stringify(payload) }] }`, where payload holds the data the model
+  narrates plus `_voiceos_glance: { blocks: [...] }` (1–3 blocks: header, stats, keyValue, list...). Helper from the docs:
+  `const glanceResult = (blocks) => ({ _voiceos_glance: { blocks } })`, spread into the payload.
+  Never put a fact only in the card.
   Strings over the caps (titles 60 chars, list subtitles 72) make blocks vanish silently — trim them.
 - Read-only tools (navigation, explanations, what-if) must NOT declare a confirmation.
   Acting tools (save_lesson) MUST declare one.
 - Backend URL comes from `process.env.BACKEND_URL` (default http://localhost:8787).
-  The manifest needs `{ "kind": "network", "domains": [...] }` — unverified whether `localhost` is accepted.
+  The docs give the permission as `{ "kind": "network", "domains": ["api.example.com"] }` and say nothing about
+  localhost, ports, IPs or http://, or whether local-mcp integrations are restricted to the listed domains at all.
+  **Unverified — test first** with a one-tool probe that fetches `/health`, trying in turn: `["localhost"]`,
+  `["localhost:8787"]`, `["127.0.0.1"]`, and no `permissions` field. If all are blocked, put the backend
+  behind an HTTPS tunnel (cloudflared/ngrok) and list that domain.
 - Use `AbortSignal.timeout(8000)` on fetches. Throw errors that say what to fix.
 - Logs: write to stderr (`console.error`); VoiceOS shows them in the integration's log view. Never log secrets.
-- Test with `bun verify.ts` and by typing commands into VoiceOS before speaking them.
+- VoiceOS runs on macOS only, so the real-app tests need a Mac. On Linux, test the tools by calling the MCP
+  server over stdio from a hand-written `verify.ts`; then type commands into VoiceOS before speaking them.
+- Open question: VoiceOS's own model already narrates tool JSON. Explanation tools could return computed facts only
+  and let it do the wording ("explain it differently" then needs no tool call), instead of calling our own LLM.
+  This saves 1–3 s per answer and an API key, but gives less control over teaching style. Decide after the skeleton works.
+
+## Stockfish
+
+Measured with Stockfish 19 on a 14-core Linux machine, average over 5 positions (slowest in brackets):
+
+| setting                        | per position         |
+|--------------------------------|----------------------|
+| depth 14, best move only       | ~90 ms (160 ms)      |
+| depth 14, top 3 (MultiPV 3)    | ~580 ms (1.0 s)      |
+| depth 18, best move only       | ~1–2 s (4.1 s)       |
+| depth 18, top 3 (MultiPV 3)    | ~6 s (13.8 s)        |
+
+- Use depth 14 everywhere. Depth 18 + MultiPV can overrun the 8 s fetch timeout, and evals from different depths aren't comparable.
+- On game load, analyse every position with MultiPV 1 (~7–8 s for 80 plies) and stream `analysis.progress` over the websocket.
+  Then re-analyse only the key moments with MultiPV 3, for the better-move lines.
+- What-ifs analyse one new position on demand (~0.1–0.2 s), and the engine's PV gives the follow-up line.
+- Run native Stockfish as one long-lived UCI subprocess in the server (not WASM in the browser). Cache results by FEN.
+- Lichess's PGN export can include evals (`?evals=true`) when the game was analysed on Lichess. That's a shortcut when present; don't rely on it.
 
 ## Conventions
 
