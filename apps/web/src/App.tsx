@@ -6,6 +6,7 @@ import { api } from "./api";
 import { Board, PreviewBanner, usePreviewStep } from "./Board";
 import { fenAt } from "./chess";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { EvalBar, evalAt } from "./EvalBar";
 import { PlayerBar } from "./PlayerBar";
 import { ReportCard } from "./ReportCard";
 import { ReviewPanel } from "./ReviewPanel";
@@ -49,6 +50,7 @@ export function App() {
   // The user sits at the bottom, like on chess sites.
   const bottom: Side = ready?.game?.userSide === "black" ? "black" : "white";
   const top: Side = bottom === "white" ? "black" : "white";
+  const evaluation = ready ? evalAt(ready, ply) : { white: 0.5, label: "" };
 
   return (
     <div className="app">
@@ -66,6 +68,9 @@ export function App() {
             game={ready?.game}
             right={activePreview ? <PreviewBanner preview={activePreview} step={previewStep} /> : undefined}
           />
+          <div className="board-row">
+          {/* Dimmed during a what-if: the bar shows the real game position, not the previewed line. */}
+          <EvalBar white={evaluation.white} label={evaluation.label} orientation={bottom} dimmed={!!activePreview} />
           <div className="board-wrap">
             <ErrorBoundary resetKey={game}>
               <Board
@@ -79,6 +84,7 @@ export function App() {
               />
               {!ready && <BoardOverlay game={game} progress={progress} connected={connected} />}
             </ErrorBoundary>
+          </div>
           </div>
           <PlayerBar side={bottom} game={ready?.game} />
         </div>
