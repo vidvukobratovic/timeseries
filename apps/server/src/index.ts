@@ -3,7 +3,8 @@ import { createApp } from "./app";
 import { loadConfig } from "./config";
 import { createEnginePool } from "./engine/pool";
 import { scriptedAnalyze } from "./engine/fake";
-import { makeLichessFetch } from "./game-source-stub";
+import { fetchGame as fetchGameFromSource, GameSourceError } from "game-source";
+import { ApiError } from "./errors";
 import { openWebApp } from "./open-web-app";
 import { startServer } from "./server";
 import { Session } from "./session";
@@ -28,7 +29,14 @@ const fetchGame = config.mock
       result: "0-1",
       termination: "penguingim1 won by checkmate",
     })
-  : makeLichessFetch(config.lichessToken);
+  : async (url: string) => {
+      try {
+        return await fetchGameFromSource(url);
+      } catch (err) {
+        if (err instanceof GameSourceError) throw new ApiError(err.code, err.message);
+        throw err;
+      }
+    };
 
 const session = new Session({
   analyze,

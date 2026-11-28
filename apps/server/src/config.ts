@@ -5,7 +5,6 @@ export interface Config {
   stockfishPath: string | null;
   stockfishWorkers: number;
   stockfishDepth: number;
-  lichessToken: string | null;
   mock: boolean;
 }
 
@@ -17,7 +16,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     stockfishPath: env.STOCKFISH_PATH || null,
     stockfishWorkers: Number(env.STOCKFISH_WORKERS ?? 4),
     stockfishDepth: Number(env.STOCKFISH_DEPTH ?? 14),
-    lichessToken: env.LICHESS_TOKEN || null,
     mock: env.MOCK === "1",
   };
 }

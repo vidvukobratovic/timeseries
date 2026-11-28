@@ -8,7 +8,9 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@chess-coach/shared": "workspace:*",
     "chess.js": "^1.4.0",
+    "game-source": "workspace:*",
     "hono": "^4.13.23"
   },
   "devDependencies": {

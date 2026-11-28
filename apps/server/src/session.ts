@@ -6,17 +6,19 @@ import type { AnalyzePositions } from "./engine/types";
 import { ApiError } from "./errors";
 import type {
   Classification,
+  CursorResponse,
   CursorState,
   ExplainResponse,
   FetchedGame,
   GameState,
+  GameSummary,
   Highlights,
   Mode,
   MomentResponse,
   MomentKind,
   ServerEvent,
   Side,
-  SummaryResponse,
+  SummaryPending,
   WhatIfResponse,
 } from "./types";
 import { round1 } from "./winpct";
@@ -35,6 +37,7 @@ type Listener = (event: ServerEvent) => void;
 const START_FEN = new Chess().fen();
 const SEVERITY: Record<Classification, number> = { best: 0, good: 0, inaccuracy: 1, mistake: 2, blunder: 3 };
 const povWinPct = (whitePct: number, side: Side): number => (side === "white" ? whitePct : 100 - whitePct);
+const LIVE_GAME_RE = /unterminated|in progress|ongoing/i;
 
 /** The one current game: its precomputed analysis, the cursor, and who is listening. */
 export class Session {
@@ -82,6 +85,9 @@ export class Session {
 
   async loadGame(url: string): Promise<{ status: "analyzing"; gameId: string }> {
     const fetched = await this.deps.fetchGame(url);
+    if (fetched.result === "*" || LIVE_GAME_RE.test(fetched.termination)) {
+      throw new ApiError("game_in_progress", "That game looks like it's still being played. I only review finished games.");
+    }
     const generation = ++this.generation;
     this.analysis = null;
     this.failed = false;
@@ -128,7 +134,7 @@ export class Session {
 
   // ---------- summary ----------
 
-  async summary(waitMs = 0): Promise<SummaryResponse> {
+  async summary(waitMs = 0): Promise<GameSummary | SummaryPending> {
     if (this.state.status === "analyzing" && waitMs > 0) {
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, waitMs);
@@ -155,14 +161,15 @@ export class Session {
     return ply === 0 ? this.analysis!.startFen : this.state.moves[ply - 1].fenAfter;
   }
 
-  private setCursor(ply: number, mode: Mode): CursorState {
+  private setCursor(ply: number, mode: Mode): CursorResponse {
     this.state.cursor = { ply, fen: this.fenAt(ply), mode };
     this.state.highlights = emptyHighlights();
     this.emit({ type: "cursor.changed", payload: this.state.cursor });
-    return this.state.cursor;
+    const move = ply === 0 ? null : this.state.moves[ply - 1];
+    return { ...this.state.cursor, san: move?.san ?? null, classification: move?.classification ?? null };
   }
 
-  goToPly(ply: number): CursorState {
+  goToPly(ply: number): CursorResponse {
     const a = this.requireReady();
     if (!Number.isInteger(ply) || ply < 0 || ply > a.moves.length) {
       throw new ApiError("not_found", `This game only has ${a.moves.length} half-moves.`);
@@ -170,11 +177,11 @@ export class Session {
     return this.setCursor(ply, "review");
   }
 
-  goToMove(moveNumber: number, side: Side): CursorState {
+  goToMove(moveNumber: number, side: Side): CursorResponse {
     return this.goToPly((moveNumber - 1) * 2 + (side === "black" ? 2 : 1));
   }
 
-  step(delta: number): CursorState {
+  step(delta: number): CursorResponse {
     const a = this.requireReady();
     const ply = Math.min(a.moves.length, Math.max(0, this.state.cursor.ply + delta));
     return this.setCursor(ply, "review");

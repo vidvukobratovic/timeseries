@@ -9,8 +9,8 @@
   "permissions": [
     {
       "kind": "network",
-      "domains": ["localhost", "lichess.org"],
-      "note": "localhost is for the local apps/server backend (BACKEND_URL, default http://localhost:8787) — unverified whether VoiceOS's network permission accepts localhost/ports; test before relying on it. lichess.org is for fetching PGNs directly from integration/server.ts via packages/game-source."
+      "domains": ["localhost"],
+      "note": "localhost is for the local apps/server backend (BACKEND_URL, default http://localhost:8787) — unverified whether VoiceOS's network permission accepts localhost/ports; test before relying on it. The backend (not this integration) fetches PGNs from lichess.org via packages/game-source."
     }
   ],
   "tools": [

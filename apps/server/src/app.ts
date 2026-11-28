@@ -62,7 +62,7 @@ export function createApp(session: Session, webOrigin: string): Hono {
     const { kind, direction, side } = await body(c);
     return c.json(
       session.moment(
-        need(kind, (v): v is MomentKind => ["inaccuracy", "mistake", "blunder", "key"].includes(v as string), "kind"),
+        need(kind, (v): v is MomentKind => ["blunder", "mistake", "key"].includes(v as string), "kind"),
         need(direction, (v): v is "next" | "prev" => v === "next" || v === "prev", "direction"),
         side === undefined ? undefined : need(side, isSide, "side"),
       ),

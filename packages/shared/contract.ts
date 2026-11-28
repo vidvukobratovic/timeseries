@@ -115,8 +115,8 @@ export interface GameSummary {
 // GET  /health                         -> { ok: true }
 // POST /api/game     GameRequest       -> GameStartResponse          broadcasts analysis.progress, then game.loaded
 // GET  /api/summary  ?waitMs=7000      -> GameSummary | SummaryPending
-// POST /api/cursor   CursorRequest     -> CursorState                broadcasts cursor.changed
-// POST /api/step     StepRequest       -> CursorState                broadcasts cursor.changed
+// POST /api/cursor   CursorRequest     -> CursorResponse              broadcasts cursor.changed
+// POST /api/step     StepRequest       -> CursorResponse              broadcasts cursor.changed
 // POST /api/moment   MomentRequest     -> MomentResponse             broadcasts cursor.changed
 // POST /api/mode     ModeRequest       -> CursorState                broadcasts cursor.changed
 // POST /api/explain  ExplainRequest    -> ExplainResponse            broadcasts highlight.changed
@@ -151,6 +151,9 @@ export interface MomentRequest {
 
 export type MomentResponse = (CursorState & { move: MoveInfo }) | { none: true };
 
+/** REST response for POST /api/cursor and POST /api/step (the websocket cursor.changed broadcast stays plain CursorState). */
+export type CursorResponse = CursorState & { san: string | null; classification: Classification | null };
+
 export interface ModeRequest {
   mode: Mode;
 }
@@ -183,7 +186,14 @@ export interface WhatIfResponse {
   cached: boolean;
 }
 
-export type ErrorCode = "no_game" | "analyzing" | "illegal_move" | "bad_url" | "fetch_failed" | "not_found";
+export type ErrorCode =
+  | "no_game"
+  | "analyzing"
+  | "illegal_move"
+  | "bad_url"
+  | "fetch_failed"
+  | "not_found"
+  | "game_in_progress";
 
 export interface ErrorResponse {
   error: { code: ErrorCode; message: string }; // message is one plain sentence; VoiceOS reads it aloud

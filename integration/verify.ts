@@ -1,11 +1,10 @@
 #!/usr/bin/env bun
 // Manual smoke test for integration/server.ts, run over stdio exactly like VoiceOS would.
-// No apps/server exists yet, so this only checks:
+// Checks, without needing apps/server running:
 //   - every tool registers with the expected name and schema
-//   - load_game fetches the real test game and (since it's finished) tries the backend,
-//     failing with a clear "can't reach backend" error rather than a generic crash
-// The live-game guard itself (looksLikeLiveGame) has deterministic fixture-based unit
-// tests in integration/narration.test.ts — this test game won't stay unterminated forever.
+//   - load_game tries the backend for the real test game, failing with a clear
+//     "can't reach backend" error rather than a generic crash (the live-game check
+//     itself now lives in apps/server/src/session.ts, not here)
 // Run: bun run integration/verify.ts
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

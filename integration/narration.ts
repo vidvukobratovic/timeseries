@@ -1,7 +1,7 @@
 // Pure narration/formatting helpers — no network, no MCP, so they're unit-testable
 // without spinning up the stdio server.
 
-import type { Side } from "game-source/types";
+import type { Side } from "@chess-coach/shared";
 
 export function glanceResult(blocks: unknown[]) {
   return { _voiceos_glance: { blocks } };
@@ -30,13 +30,4 @@ export function moveLabel(ply: number, san: string | undefined, side?: Side): st
 export function speaker(side: Side, userSide: Side | null, white: string, black: string): string {
   if (userSide === side) return "you";
   return side === "white" ? white : black;
-}
-
-/**
- * Track B's only signal for "is this game still being played" — there's no other way
- * to tell from a URL alone, and review must be post-game only (see architecture.md
- * narration rules). A Lichess PGN's Result tag is "*" until the game ends.
- */
-export function looksLikeLiveGame(result: string, termination: string): boolean {
-  return result === "*" || /unterminated|in progress|ongoing/i.test(termination);
 }

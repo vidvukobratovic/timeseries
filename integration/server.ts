@@ -1,33 +1,36 @@
 #!/usr/bin/env bun
 // VoiceOS MCP stdio server for Chess Coach — Track B.
-// Owns: voice tools, narration, active-tab reading, game-source Lichess fetch.
+// Owns: voice tools, narration, active-tab reading.
 // Never writes server code; calls apps/server only through the REST contract
 // in architecture.md.
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { fetchGame, GameSourceError } from "game-source";
 import type {
+  CursorResponse,
   CursorState,
-  GameSummary,
+  ErrorResponse,
   ExplainResponse,
+  GameSummary,
+  MomentResponse,
   WhatIfResponse,
-  MomentResult,
-  ApiError,
-} from "game-source/types";
-import {
-  glanceResult,
-  trimTitle,
-  trimSubtitle,
-  moveLabel,
-  speaker,
-  looksLikeLiveGame,
-} from "./narration";
+} from "@chess-coach/shared";
+import { glanceResult, trimTitle, trimSubtitle, moveLabel, speaker } from "./narration";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? process.env.SERVER_URL ?? "http://localhost:8787";
 
 // ---------- small helpers ----------
+
+/** Thrown by backendFetch on a `{ error: { code, message } }` response, so callers can branch on `code`. */
+class BackendError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
 
 async function backendFetch<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
@@ -47,10 +50,10 @@ async function backendFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const body = await res.json().catch(() => ({}) as unknown);
 
   if (!res.ok || (body && typeof body === "object" && "error" in (body as object))) {
-    const apiErr = (body as ApiError).error;
+    const apiErr = (body as ErrorResponse).error;
     const message = apiErr ? apiErr.message : `backend returned HTTP ${res.status} for ${path}`;
     console.error(`[backend] ${path} error:`, apiErr?.code ?? res.status, message);
-    throw new Error(message);
+    throw new BackendError(message, apiErr?.code);
   }
 
   return body as T;
@@ -64,29 +67,17 @@ interface LoadOutcome {
 }
 
 async function loadAndSummarize(url: string): Promise<LoadOutcome> {
-  // Track B owns game-source, so it checks liveness itself before ever touching the
-  // backend — review is post-game only, and there's no other signal available for that
-  // from just a URL.
-  let fetched;
   try {
-    fetched = await fetchGame(url);
+    await backendFetch("/api/game", { method: "POST", body: JSON.stringify({ url }) });
   } catch (err) {
-    if (err instanceof GameSourceError) {
-      throw new Error(`${err.message} (${err.code})`);
+    if (err instanceof BackendError && err.code === "game_in_progress") {
+      return {
+        text: "That game looks like it's still being played. I only review finished games — come back once it's over.",
+        glance: glanceResult([{ type: "header", title: "Game in progress" }]),
+      };
     }
     throw err;
   }
-
-  if (looksLikeLiveGame(fetched.result, fetched.termination)) {
-    const text =
-      "That game looks like it's still being played. I only review finished games — come back once it's over.";
-    return {
-      text,
-      glance: glanceResult([{ type: "header", title: "Game in progress" }]),
-    };
-  }
-
-  await backendFetch("/api/game", { method: "POST", body: JSON.stringify({ url }) });
 
   let summary: GameSummary | null = null;
   for (const waitMs of [7000, 7000]) {
@@ -109,19 +100,18 @@ async function loadAndSummarize(url: string): Promise<LoadOutcome> {
   const rank: Record<string, number> = { blunder: 3, mistake: 2, inaccuracy: 1 };
   const worst = [...summary.keyMoments].sort((a, b) => (rank[b.classification] ?? 0) - (rank[a.classification] ?? 0))[0];
 
-  const white = fetched.white;
-  const black = fetched.black;
   const userSide = summary.userSide;
 
+  // GameSummary doesn't carry player names, so the non-user side is spoken as "White"/"Black".
   const accuracyText =
     userSide != null
       ? `Your accuracy was ${summary.accuracy[userSide]}, ${speaker(
           userSide === "white" ? "black" : "white",
           userSide,
-          white,
-          black,
+          "White",
+          "Black",
         )}'s was ${summary.accuracy[userSide === "white" ? "black" : "white"]}.`
-      : `${white}'s accuracy was ${summary.accuracy.white}, ${black}'s was ${summary.accuracy.black}.`;
+      : `White's accuracy was ${summary.accuracy.white}, black's was ${summary.accuracy.black}.`;
 
   const worstText = worst
     ? ` The low point was ${worst.moveLabel} — ${worst.oneLine}`
@@ -215,13 +205,11 @@ server.registerTool(
     },
   },
   async ({ moveNumber, side }) => {
-    // Assumes the backend's /api/cursor response carries san/classification alongside
-    // CursorState — see REQUIREMENTS-FOR-TRACK-A.md for why; degrades gracefully if not.
-    const res = await backendFetch<CursorState & { san?: string; classification?: string }>(
-      "/api/cursor",
-      { method: "POST", body: JSON.stringify({ moveNumber, side }) },
-    );
-    const label = moveLabel(res.ply, res.san, side);
+    const res = await backendFetch<CursorResponse>("/api/cursor", {
+      method: "POST",
+      body: JSON.stringify({ moveNumber, side }),
+    });
+    const label = moveLabel(res.ply, res.san ?? undefined, side);
     const text = res.classification
       ? `${label} — ${res.classification}.`
       : `${label}.`;
@@ -248,11 +236,11 @@ server.registerTool(
     inputSchema: { delta: z.number().int() },
   },
   async ({ delta }) => {
-    const res = await backendFetch<CursorState & { san?: string }>("/api/step", {
+    const res = await backendFetch<CursorResponse>("/api/step", {
       method: "POST",
       body: JSON.stringify({ delta }),
     });
-    const label = moveLabel(res.ply, res.san);
+    const label = moveLabel(res.ply, res.san ?? undefined);
     return {
       content: [
         {
@@ -279,7 +267,7 @@ server.registerTool(
     },
   },
   async ({ kind, direction }) => {
-    const res = await backendFetch<MomentResult>("/api/moment", {
+    const res = await backendFetch<MomentResponse>("/api/moment", {
       method: "POST",
       body: JSON.stringify({ kind, direction }),
     });
@@ -287,9 +275,9 @@ server.registerTool(
       const text = `There's no ${direction === "next" ? "next" : "previous"} ${kind} to jump to.`;
       return { content: [{ type: "text", text: JSON.stringify({ message: text }) }] };
     }
-    const label = moveLabel(res.ply, res.san, res.side);
-    const fact = res.facts?.refutation ? ` ${res.facts.refutation} was the refutation.` : "";
-    const text = `${label} — ${res.classification}.${fact}`;
+    const label = moveLabel(res.ply, res.move.san, res.move.side);
+    const fact = res.move.facts?.refutation ? ` ${res.move.facts.refutation} was the refutation.` : "";
+    const text = `${label} — ${res.move.classification}.${fact}`;
     return {
       content: [
         {
@@ -297,7 +285,7 @@ server.registerTool(
           text: JSON.stringify({
             message: text,
             ply: res.ply,
-            classification: res.classification,
+            classification: res.move.classification,
             ...glanceResult([{ type: "header", title: trimTitle(label) }]),
           }),
         },
