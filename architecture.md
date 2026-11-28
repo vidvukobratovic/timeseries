@@ -328,7 +328,7 @@ Track C owns the only visual in the product: a board page that renders whatever 
 
 **Eval graph:** plot `overview.evalSeries` (White win probability 0–1, one point per ply) as an area around 0.5. Mark key moments with dots coloured by classification. Clicking a point calls `POST /api/cursor`.
 
-**Highlight layer:** draw `highlights.squares` as tinted squares (`hanging` red, `attacker` orange, `target` yellow, `good` green) and `highlights.arrows` as arrows (`best` green, `played` grey, `threat` red). Clear them on `cursor.changed` or when a new set arrives. With no VoiceOS card on screen, this is the main visual during narration, so make it clearly visible.
+**Highlight layer:** draw `highlights.squares` as tinted squares (`hanging` red, `attacker` orange, `target` yellow, `good` green) and `highlights.arrows` as arrows (`best` green, `played` grey, `threat` red). Clear them on `cursor.changed` or when a new set arrives. With no VoiceOS card on screen, this is the main visual during narration, so make it clearly visible. When the server sends no highlights and the cursor is on an inaccuracy, mistake or blunder, show that move's `bestMove` as a `best` arrow, so the better move is visible before anyone asks; any `highlight.changed` replaces it. This uses only server-sent data, so the web app still never picks squares or moves itself.
 
 **What-if preview:** on `line.preview`, step through `fens` on the board (about 600 ms a move) with a "What if" banner and a dashed border. Revert to `cursor.fen` on the next `cursor.changed`.
 
