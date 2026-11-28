@@ -21,6 +21,7 @@
   --radius-sm: 9px;
   --bar: 40px;
   --gap: 8px;
+  --evalbar: 26px;
   /* Board size: as big as fits the viewport (top bar, padding, two player bars), capped. */
   --board: min(720px, calc(100vh - 48px - 2 * (var(--bar) + var(--gap))));
 
@@ -61,14 +62,21 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: stretch; gap: 24px;
   min-height: 100vh; padding: 24px;
 }
-.board-col { width: var(--board); min-width: 300px; flex: none; display: flex; flex-direction: column; gap: var(--gap); }
+.board-col {
+  width: calc(var(--board) + var(--evalbar) + var(--gap)); min-width: 330px; flex: none;
+  display: flex; flex-direction: column; gap: var(--gap);
+}
+/* Player bars line up with the board, not the eval bar. */
+.board-col > .player-bar { margin-left: calc(var(--evalbar) + var(--gap)); }
+.board-row { display: flex; gap: var(--gap); }
+.board-row > .board-wrap { flex: 1; min-width: 0; }
 /* The panel is pinned to the board column's height, so their top and bottom edges line up. */
 .side-col { width: 380px; flex: none; position: relative; }
 .side-col > .panel { position: absolute; inset: 0; }
 
 @media (max-width: 960px) {
   .layout { flex-direction: column; align-items: center; padding: 16px; }
-  .board-col { width: min(100%, 720px); }
+  .board-col { width: min(100%, calc(720px + var(--evalbar) + var(--gap))); }
   .side-col { width: min(100%, 720px); }
   .side-col > .panel { position: static; }
 }
@@ -127,6 +135,25 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .overlay-sub { color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
 .progress { width: min(260px, 70%); height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .progress-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.3s ease; }
+
+/* Eval bar */
+.eval-bar {
+  position: relative; width: var(--evalbar); flex: none; overflow: hidden;
+  border-radius: 6px; background: #2b2a27;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+  transition: opacity 0.2s;
+}
+.eval-bar--dim { opacity: 0.35; }
+.eval-bar-white {
+  position: absolute; left: 0; right: 0; background: #ecebe6;
+  transition: height 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.eval-bar-label {
+  position: absolute; left: 0; right: 0; text-align: center; z-index: 1;
+  font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+  color: #ecebe6;
+}
+.eval-bar-label--on-white { color: #2b2a27; }
 
 /* Loading: the board's own queen spinning like a coin over a pulsing shadow. */
 .loader-queen { display: flex; flex-direction: column; align-items: center; perspective: 600px; }
