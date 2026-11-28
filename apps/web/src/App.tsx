@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { defaultPieces } from "react-chessboard";
-import type { GameState, Side } from "@chess-coach/shared";
+import type { GameState, Highlights, Side } from "@chess-coach/shared";
 import { START_FEN } from "@chess-coach/shared";
 import { api } from "./api";
 import { Board, PreviewBanner, usePreviewStep } from "./Board";
-import { fenAt } from "./chess";
+import { fenAt, moveSquares } from "./chess";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { EvalBar, evalAt } from "./EvalBar";
 import { PlayerBar } from "./PlayerBar";
@@ -33,6 +33,20 @@ function useKeyboardNav(game: GameState | null) {
   }, [game?.status, game?.moves.length]);
 }
 
+const NO_HIGHLIGHTS: Highlights = { squares: [], arrows: [] };
+const FLAGGED = new Set(["inaccuracy", "mistake", "blunder"]);
+
+/** What the board highlights. The server's highlights win (explain, what-if). When it sends none and the
+ *  board is on a bad move, show the engine's best move as a green arrow, so you see the better move
+ *  before asking. It comes from that move's server-sent `bestMove`; the web app never picks moves itself. */
+function boardHighlights(game: GameState, ply: number, allowAuto: boolean): Highlights {
+  if (game.highlights.squares.length || game.highlights.arrows.length) return game.highlights;
+  const move = ply > 0 ? game.moves[ply - 1] : undefined;
+  if (!allowAuto || !move || !FLAGGED.has(move.classification)) return NO_HIGHLIGHTS;
+  const best = moveSquares(fenAt(game, ply - 1), move.bestMove);
+  return best ? { squares: [], arrows: [{ ...best, style: "best" }] } : NO_HIGHLIGHTS;
+}
+
 export function App() {
   const { connected, game, progress, preview } = useGameSocket();
   useKeyboardNav(game);
@@ -51,6 +65,7 @@ export function App() {
   const bottom: Side = ready?.game?.userSide === "black" ? "black" : "white";
   const top: Side = bottom === "white" ? "black" : "white";
   const evaluation = ready ? evalAt(ready, ply) : { white: 0.5, label: "" };
+  const highlights = ready ? boardHighlights(ready, ply, mode === "review" && !activePreview) : NO_HIGHLIGHTS;
 
   return (
     <div className="app">
@@ -77,7 +92,7 @@ export function App() {
                 fen={fen}
                 lastMove={lastMove}
                 orientation={bottom}
-                highlights={ready?.highlights ?? { squares: [], arrows: [] }}
+                highlights={highlights}
                 preview={activePreview}
                 previewStep={previewStep}
                 previewStartFen={ready && activePreview ? fenAt(ready, activePreview.fromPly) : null}
