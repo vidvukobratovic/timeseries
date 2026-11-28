@@ -2,6 +2,9 @@
 
 No technicals here — this is the feel of the product. What the user says, sees, and hears, in order.
 
+`architecture.md` is the source of truth. This file is a plain-language walkthrough of it; if the two disagree,
+`architecture.md` wins and this file should be updated.
+
 ## 1. Trigger: "open this in the analysis tool"
 
 You're on chess.com looking at a finished game. You talk to VoiceOS:
@@ -25,15 +28,15 @@ The web app opens showing:
   result first, like glancing at the scoreboard before watching the replay.
 - **An overview panel** next to the board: who won, how (resignation/checkmate/time), and a
   report-card style summary — accuracy for both sides, an eval graph across the whole game, and a
-  count of blunders/mistakes/good moves. Enough to know *where to look* without asking yet.
+  count of inaccuracies/mistakes/blunders. Enough to know *where to look* without asking yet.
 
 No voice input needed to get here. This is the "here's your game" moment — everything after this
 is driven by your voice.
 
 ## 3. Driving the review by voice
 
-This is the core loop. You ask, VoiceOS answers out loud, the board jumps to match, and a small
-card appears in the notch confirming what was said.
+This is the core loop. You ask, VoiceOS answers out loud, and the board jumps to match. There's no
+pop-up card from VoiceOS: the web app is the only thing you look at.
 
 Three kinds of things you can ask:
 
@@ -43,17 +46,17 @@ Three kinds of things you can ask:
 > "Next blunder."
 > "Back to the overview."
 
-The board snaps to that position. The notch card is short — a glance, not a report: the move
-number and a one-line verdict (e.g. "Move 14. Qh5?? — hangs the queen."). It mirrors what VoiceOS
-just said out loud; it doesn't try to replace looking at the board.
+The board snaps to that position, and a strip next to it names the move and how good it was
+(e.g. "14. Qh5?? Blunder"), so what you see agrees with what VoiceOS just said.
 
 **Explain** — ask why, in your own words, as many times as you need:
 > "Why was that bad?"
 > "Explain it differently."
 > "What was the threat I missed?"
 
-VoiceOS answers conversationally. If the first explanation doesn't land, you just ask again
-differently — it's a conversation, not a fixed script.
+VoiceOS answers conversationally, and the board highlights the pieces and squares it's talking
+about. If the first explanation doesn't land, you just ask again differently — it's a conversation,
+not a fixed script.
 
 **What-if** — explore alternatives without leaving the flow:
 > "What would've been better here?"
