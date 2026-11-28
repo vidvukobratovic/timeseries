@@ -88,7 +88,7 @@ export function App() {
             {ready && mode === "overview" && ready.overview && (
               <ReportCard game={ready.game!} overview={ready.overview} moves={ready.moves} />
             )}
-            {ready && mode === "review" && <ReviewPanel state={ready} />}
+            {ready && mode === "review" && <ReviewPanel state={ready} preview={activePreview} />}
             {!ready && <IdlePanel analyzing={game?.status === "analyzing"} />}
           </ErrorBoundary>
         </aside>
