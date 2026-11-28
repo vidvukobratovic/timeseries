@@ -7,6 +7,7 @@ const STATUS: Record<ErrorCode, number> = {
   bad_url: 400,
   fetch_failed: 502,
   not_found: 404,
+  game_in_progress: 409,
 };
 
 /** Thrown anywhere in the server; the HTTP layer turns it into `{ error: { code, message } }`. */

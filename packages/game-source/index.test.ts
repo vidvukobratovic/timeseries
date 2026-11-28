@@ -33,9 +33,8 @@ describe("fetchGame", () => {
     // This game was still being played when this test was first written (Result "*",
     // "Unterminated") and finished by the time of this run. Only assert it parses as a
     // finished game now — don't pin the exact result/termination, since this is a live
-    // game someone is actually playing, not a fixture. The live-game detection logic
-    // itself (integration/narration.ts's looksLikeLiveGame) has its own fixture-based
-    // unit tests in integration/narration.test.ts.
+    // game someone is actually playing, not a fixture. Live-game detection now happens
+    // in apps/server/src/session.ts (Session.loadGame), rejecting with game_in_progress.
     expect(game.result).not.toBe("*");
     expect(game.termination.length).toBeGreaterThan(0);
     expect(game.termination).not.toBe("Unterminated");
