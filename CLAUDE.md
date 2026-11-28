@@ -4,14 +4,14 @@ A free, voice-driven chess coach. You're on chess.com looking at a finished game
 analysis tool". VoiceOS takes the game from the active browser tab (no URL to say or paste) and opens our web
 app in a new tab with that game already loaded. Stockfish has judged every move before the board appears. Then
 you review by voice: "where was the first mistake?", "why was that bad?", "explain it differently",
-"what if I'd played Nf3 instead?". The web app shows the board; VoiceOS answers out loud and shows small
-notch cards. Post-game review only — never help during a live game.
+"what if I'd played Nf3 instead?". The web app shows the board and highlights what VoiceOS is talking about; VoiceOS answers
+out loud. Post-game review only — never help during a live game.
 
-**`user-flow.md` is the source of truth for product behaviour** (what the user says, sees and hears).
-**`architecture.md` is the source of truth for architecture.** If this file disagrees with either, they win.
-Update this file to match.
+**`architecture.md` is the single source of truth** for product behaviour and architecture. `user-flow.md`,
+this file and everything else follow it. If anything disagrees with `architecture.md`, `architecture.md` wins:
+update the other file to match.
 
-## Product behaviour (summary of user-flow.md)
+## Product behaviour (summary; architecture.md wins)
 
 1. **Trigger:** "open this in the analysis tool" on a finished chess.com game. The game comes from the active
    tab. Never ask the user for a URL or a game ID ("load game 12345" is not a feature).
@@ -19,13 +19,13 @@ Update this file to match.
    The board appears only once the whole game has been judged.
 3. **First look:** the board opens at the **final position**, not move 1. Next to it, an **overview panel**:
    who won and how (resignation / checkmate / time), accuracy for both sides, an eval graph for the whole game,
-   and counts of blunders / mistakes / good moves. No voice input needed to get here.
-4. **Voice loop:** you ask, VoiceOS answers out loud, the board jumps to match, and a notch card confirms it.
+   and inaccuracy / mistake / blunder counts. No voice input needed to get here.
+4. **Voice loop:** you ask, VoiceOS answers out loud, and the board jumps to match. There is no VoiceOS card:
+   the web app is the only visual.
    - **Navigate:** "where was the first mistake?", "go to move 12", "next blunder", "back to the overview".
-     Notch card = a glance, not a report: move number + one-line verdict, e.g. "Move 14. Qh5?? — hangs the queen."
-     It mirrors what VoiceOS said; it never replaces looking at the board.
+     The review strip names the move and its classification, so the screen agrees with what was just said.
    - **Explain:** "why was that bad?", "explain it differently", "what was the threat I missed?". Conversational,
-     as many times as needed — not a fixed script.
+     as many times as needed — not a fixed script. The board highlights the squares and arrows VoiceOS names.
    - **What-if:** "what would've been better here?", "what if I'd played Nf3 instead?". The board previews the
      line, then snaps back to the real game position when you move on.
 5. **End:** no explicit end step. Stretch: "save this as a lesson", with VoiceOS confirming before saving.
@@ -36,8 +36,8 @@ loading a game by ID.
 ## Architecture and tracks
 
 **`architecture.md` is the source of truth for architecture** (tracks, contract, endpoints, events, build order
-per track). `user-flow.md` still wins on product behaviour. If this file disagrees with `architecture.md`,
-`architecture.md` wins; update this file to match.
+per track) and for product behaviour; `user-flow.md` follows it too. If this file disagrees with
+`architecture.md`, `architecture.md` wins; update this file to match.
 
 Three tracks build in parallel and meet only at `packages/shared/contract.ts`. A track never edits another
 track's code.
@@ -140,11 +140,9 @@ Docs: https://docs.voiceos.com/integrations/index.md (full index: https://docs.v
   with `@modelcontextprotocol/sdk` + zod (`McpServer`, `registerTool`, `StdioServerTransport`), and copy the
   manifest by hand from the minimal example in https://docs.voiceos.com/integrations/reference/manifest.md.
   There is no `validate` command, so check the manifest carefully.
-- Tool result = `{ content: [{ type: "text", text: JSON.stringify(payload) }] }`, where payload holds the data the model
-  narrates plus `_voiceos_glance: { blocks: [...] }` (1–3 blocks: header, stats, keyValue, list...). Helper from the docs:
-  `const glanceResult = (blocks) => ({ _voiceos_glance: { blocks } })`, spread into the payload.
-  Never put a fact only in the card.
-  Strings over the caps (titles 60 chars, list subtitles 72) make blocks vanish silently — trim them.
+- Tool result = `{ content: [{ type: "text", text: JSON.stringify(payload) }] }`, where payload holds the data the
+  model narrates. No `_voiceos_glance` cards: architecture.md has no VoiceOS card, and the board highlights are
+  the visual during narration.
 - Read-only tools (navigation, explanations, what-if) must NOT declare a confirmation. `load_game` (and the later
   "open this" tool) doesn't either: the flow goes straight from "open this" to the board. Acting tools
   (save_lesson) MUST declare one.
