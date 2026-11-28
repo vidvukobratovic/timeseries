@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { defaultPieces } from "react-chessboard";
 import type { GameState } from "@chess-coach/shared";
 import { START_FEN } from "@chess-coach/shared";
 import { api } from "./api";
@@ -62,8 +63,8 @@ export function App() {
               preview={ready ? preview : null}
               previewStartFen={ready && preview ? fenAt(ready, preview.fromPly) : null}
             />
-            </ErrorBoundary>
             {!ready && <BoardOverlay game={game} progress={progress} connected={connected} />}
+            </ErrorBoundary>
           </div>
         </div>
 
@@ -94,6 +95,10 @@ function BoardOverlay({
     const pct = Math.round(progress ?? 0);
     return (
       <div className="board-overlay">
+        <div className="loader-queen" aria-hidden>
+          <div className="loader-queen-piece">{defaultPieces.wQ!({ svgStyle: { width: "100%", height: "100%" } })}</div>
+          <div className="loader-queen-shadow" />
+        </div>
         <div className="overlay-title">Analysing your game…</div>
         <div className="progress">
           <div className="progress-fill" style={{ width: `${pct}%` }} />
