@@ -1,0 +1,8 @@
+{
+  "name": "chess-coach-voiceos",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "integration"
+  ]
+}
