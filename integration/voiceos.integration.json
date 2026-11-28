@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "com.chesscoach.voiceos",
+  "version": "0.1.0",
+  "name": "Chess Coach",
+  "summary": "Post-game chess review: load a finished Lichess game and talk through it by voice.",
+  "publisher": { "id": "pub_chesscoach", "name": "Chess Coach" },
+  "runtime": { "kind": "local-mcp", "command": "bun", "args": ["run", "server.ts"] },
+  "permissions": [
+    {
+      "kind": "network",
+      "domains": ["localhost", "lichess.org"],
+      "note": "localhost is for the local apps/server backend (BACKEND_URL, default http://localhost:8787) — unverified whether VoiceOS's network permission accepts localhost/ports; test before relying on it. lichess.org is for fetching PGNs directly from integration/server.ts via packages/game-source."
+    }
+  ],
+  "tools": [
+    {
+      "name": "open_current_game",
+      "description": "Opens the game from the active browser tab in the analysis tool for post-game review. Currently a stub pending verified active-tab URL reading in VoiceOS on macOS — use load_game in the meantime.",
+      "inputSchema": { "type": "object", "properties": {} }
+    },
+    {
+      "name": "load_game",
+      "description": "Loads a finished Lichess game by URL into the chess coach and speaks a summary once analysis finishes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "url": { "type": "string", "description": "A lichess.org game URL" } },
+        "required": ["url"]
+      }
+    },
+    {
+      "name": "go_to_move",
+      "description": "Jumps the board to a given move number and side.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "moveNumber": { "type": "integer", "minimum": 1 },
+          "side": { "type": "string", "enum": ["white", "black"] }
+        },
+        "required": ["moveNumber", "side"]
+      }
+    },
+    {
+      "name": "step",
+      "description": "Moves the cursor forward (positive delta) or backward (negative delta) by plies.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "delta": { "type": "integer" } },
+        "required": ["delta"]
+      }
+    },
+    {
+      "name": "next_moment",
+      "description": "Moves the cursor to the next or previous blunder, mistake, or key moment.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": { "type": "string", "enum": ["blunder", "mistake", "key"] },
+          "direction": { "type": "string", "enum": ["next", "prev"] }
+        },
+        "required": ["kind", "direction"]
+      }
+    },
+    {
+      "name": "back_to_overview",
+      "description": "Returns to the game overview/report-card view.",
+      "inputSchema": { "type": "object", "properties": {} }
+    },
+    {
+      "name": "explain_move",
+      "description": "Explains why the current (or a given) move was good or bad, using the engine's facts.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "ply": { "type": "integer", "description": "Optional; defaults to the current cursor" } }
+      }
+    },
+    {
+      "name": "what_if",
+      "description": "Previews an alternative move and compares it to what was actually played.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ply": { "type": "integer", "description": "Optional; defaults to the current cursor" },
+          "san": { "type": "string", "description": "The alternative move to try, in SAN" }
+        },
+        "required": ["san"]
+      }
+    },
+    {
+      "name": "save_lesson",
+      "description": "Saves the current game review as a lesson for later. Deferred scope — stub only, no persistence yet.",
+      "inputSchema": { "type": "object", "properties": {} },
+      "confirmation": {
+        "title": "Save this as a lesson?",
+        "body": "This will save the current game review so you can come back to it later."
+      }
+    }
+  ]
+}

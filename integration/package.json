@@ -1,0 +1,11 @@
+{
+  "name": "integration",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "zod": "^3.23.8",
+    "game-source": "workspace:*"
+  }
+}
