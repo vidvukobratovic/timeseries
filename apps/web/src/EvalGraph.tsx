@@ -9,9 +9,10 @@ interface Props {
   keyMoments: Ply[];
   currentPly: Ply | null; // marked in review mode
   onSelect: (ply: Ply) => void;
+  height?: number;
 }
 
-const HEIGHT = 120;
+const DEFAULT_HEIGHT = 110;
 const PAD = 6;
 
 function useWidth<T extends HTMLElement>() {
@@ -26,7 +27,7 @@ function useWidth<T extends HTMLElement>() {
   return [ref, width] as const;
 }
 
-export function EvalGraph({ evalSeries, moves, keyMoments, currentPly, onSelect }: Props) {
+export function EvalGraph({ evalSeries, moves, keyMoments, currentPly, onSelect, height: HEIGHT = DEFAULT_HEIGHT }: Props) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<Ply | null>(null);
 
@@ -44,7 +45,7 @@ export function EvalGraph({ evalSeries, moves, keyMoments, currentPly, onSelect 
   const hoverMove = hover && hover > 0 ? moves[hover - 1] : null;
 
   return (
-    <div className="eval-graph" ref={ref}>
+    <div className="eval-graph" ref={ref} style={{ height: HEIGHT }}>
       {width > 0 && n > 0 && (
         <svg
           width={width}
@@ -53,7 +54,7 @@ export function EvalGraph({ evalSeries, moves, keyMoments, currentPly, onSelect 
           onMouseLeave={() => setHover(null)}
           onClick={(e) => onSelect(plyAt(e))}
         >
-          <rect width={width} height={HEIGHT} className="eg-bg" />
+          <rect width={width} height={HEIGHT} rx={8} className="eg-bg" />
           <path d={area} className="eg-area" />
           <line x1={0} x2={width} y1={y(0.5)} y2={y(0.5)} className="eg-mid" />
           <path d={line} className="eg-line" />
